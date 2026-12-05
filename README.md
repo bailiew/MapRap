@@ -1,0 +1,50 @@
+# Map Rap
+
+A free geography game for playing with friends. Find places on a satellite globe, press and hold to drop your pin, and compare scores on a private group leaderboard.
+
+**Play:** https://YOUR-USERNAME.github.io/map-rap/
+
+## How it works
+
+- **Three modes:** Cities, Countries, and Landmarks.
+- **Five rounds per game**, from Easy (×1) to Hardest (×3). A perfect game scores 1,000.
+- **Scoring:** each round is worth up to 100 points: up to 85 for accuracy and up to 15 for speed.
+- **Levels:** everyone in a group plays the same places, and only your first try counts on the leaderboard. **Random** games are a new mix each time.
+- **Group codes** keep each friends' leaderboard private.
+
+## About this project
+
+Map Rap is a personal, non-commercial hobby project made for a small group of friends. It is **independent** and is **not affiliated with, endorsed by, or connected to** any other map or geography game or its creators.
+
+Place-guessing on a map is a long-standing, common game format. Map Rap's code, design, scoring system, place lists, and text were written from scratch for this project. No code, artwork, branding, or content from any other game was copied.
+
+If you own rights to something and have a concern about this project, please [open an issue](../../issues). I will respond promptly and in good faith, including by changing or removing content if appropriate.
+
+## Credits
+
+Map Rap is built with these services, libraries, and data sources, and follows their attribution requirements:
+
+| What | Source | Terms |
+|---|---|---|
+| Satellite imagery | Esri World Imagery (Esri, Maxar, Earthstar Geographics, and the GIS User Community) | [Esri terms of use](https://www.esri.com/en-us/legal/terms/full-master-agreement) |
+| Night lights imagery | NASA Earth Observatory, Black Marble (via NASA GIBS) | U.S. government work, public domain |
+| Country shapes | Natural Earth, via the `world-atlas` package | Public domain |
+| Map engine | MapLibre GL JS | BSD-3-Clause |
+| Shape data reader | topojson-client | ISC |
+| Leaderboard database | Supabase | Supabase terms |
+| Bot protection | hCaptcha | hCaptcha terms |
+| Font | Outfit (Google Fonts) | SIL Open Font License |
+
+Landmark and city locations are general public facts.
+
+## Privacy
+
+- **No account needed.** Each device gets an anonymous ID the first time it joins a group.
+- **The leaderboard stores** the name you choose, your scores, the date, and where you tapped on each round. Only people with your group code can see it.
+- **No emails or real names** are collected, and nothing is sold or used for ads.
+- **Your phone keeps** your name, group code, and level progress in its own browser storage.
+- **To have your scores removed,** ask the group's organizer.
+
+## Disclaimer
+
+Map Rap is provided "as is" for fun, with no warranty. Distances and borders are approximate, and borders are shown only to score and display results. They are not a statement on any territorial dispute.
