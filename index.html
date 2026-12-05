@@ -515,17 +515,40 @@ async function finish(){
   $('primaryEnd').textContent=g.level?(more?'Next level':'Back to levels'):'Play again';
   const post=$('posted');post.hidden=false;post.className='posted';
   show('end');
-  if(!code){post.textContent='Add a group code on the home screen to post scores to your friends’ board.';return}
+  const entry={p_mode:g.mode,p_kind:g.level?'level':'random',p_level:g.level,
+    p_rounds:g.results.map(x=>x.res.pts),p_guesses:g.results.map(x=>[+x.res.g[0].toFixed(4),+x.res.g[1].toFixed(4)]),p_day:today()};
   const name=($('name').value||'').trim();
-  if(!name){post.className='posted no';post.textContent='Add your name on the home screen to post scores.';return}
+  if(!code||!name){
+    if(!g.level||firstTry)addPending(entry);
+    post.className='posted no';
+    post.textContent=(!code&&!name?'Add your name and group code':!code?'Join a group code':'Add your name')+' on the home screen and this score will post automatically.';
+    return}
   post.textContent='Posting to '+(boardName||'your board')+'…';
   try{
-    const res=await rpc('submit_score',{p_code:code,p_name:name,p_mode:g.mode,p_kind:g.level?'level':'random',p_level:g.level,
-      p_rounds:g.results.map(x=>x.res.pts),p_guesses:g.results.map(x=>[+x.res.g[0].toFixed(4),+x.res.g[1].toFixed(4)]),p_day:today()});
+    const res=await rpc('submit_score',{p_code:code,p_name:name,...entry});
     if(g!==game)return;
     if(res.counted){post.className='posted ok';post.textContent='Posted to '+(boardName||'your board')+'.'}
     else{post.textContent='Replay: only your first try at this level counts on the board.'}
-  }catch(e){post.className='posted no';post.textContent=errText(e);if((e.message||'').includes('bad code'))setCode('','')}
+  }catch(e){
+    const m=e.message||'';
+    if(m.includes('bad code'))setCode('','');
+    if(!/bad (name|rounds|mode|level|day|guesses)/.test(m))addPending(entry);
+    post.className='posted no';post.textContent=errText(e)+(/bad (name|rounds|mode|level|day|guesses)/.test(m)?'':' It will post automatically later.')}
+}
+// Scores finished before joining a group (or while offline) wait here and post later.
+function addPending(e){const p=store.get('mr.pending',[]);p.push(e);store.set('mr.pending',p.slice(-50))}
+let flushing=false;
+async function flushPending(){
+  const name=($('name').value||'').trim();
+  if(flushing||!code||!name)return;let p=store.get('mr.pending',[]);if(!p.length)return;
+  flushing=true;let posted=0;
+  try{while(p.length){const e=p[0];
+    try{await rpc('submit_score',{p_code:code,p_name:name,...e});posted++}
+    catch(err){const m=err.message||'';if(m.includes('bad code')){setCode('','');break}
+      if(!/bad (name|rounds|mode|level|day|guesses)/.test(m))break} // keep it for next time
+    p=p.slice(1);store.set('mr.pending',p)}}
+  finally{flushing=false}
+  if(posted)toast('Posted '+posted+' earlier score'+(posted>1?'s':'')+' to '+(boardName||'your board'));
 }
 $('primaryEnd').onclick=()=>{const g=game;if(!g.level)startGame(g.mode);else if(g.level<LEVELS[g.mode])startGame(g.mode,g.level+1);else openLevels(g.mode)};
 $('copy').onclick=async()=>{const t=shareText();try{await navigator.clipboard.writeText(t);toast('Copied! Paste it to your friends')}catch(e){
@@ -580,7 +603,8 @@ function renderCode(){
     $('codeChange').onclick=()=>{setCode('','');$('codeInput')?.focus()}}
   else{f.innerHTML=`<span>Group code</span><input id="codeInput" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="from your friends"><button class="mini" id="codeJoin">Join</button>`;
     const join=async()=>{const v=$('codeInput').value.trim().toUpperCase();if(!v)return;$('codeJoin').textContent='…';
-      try{const n=await rpc('join_board',{p_code:v});setCode(v,n);note('Joined '+n+'. Your scores will post there.')}
+      try{const n=await rpc('join_board',{p_code:v});setCode(v,n);
+        note('Joined '+n+'. '+(($('name').value||'').trim()?'Your scores will post there.':'Add your name so your scores can post.'));flushPending()}
       catch(e){note(errText(e),true);$('codeJoin').textContent='Join'}};
     $('codeJoin').onclick=join;$('codeInput').onkeydown=e=>{if(e.key==='Enter')join()}}
 }
@@ -592,6 +616,7 @@ function renderModes(){
 }
 $('modes').onclick=e=>{const b=e.target.closest('.mode');if(b){mode=b.dataset.m;store.set('mr.mode',mode);renderModes()}};
 $('name').value=store.get('mr.name','');$('name').oninput=()=>store.set('mr.name',$('name').value.trim());
+$('name').onchange=()=>flushPending();
 $('playLevels').onclick=()=>{if(ready)openLevels(mode)};
 $('playRandom').onclick=()=>startGame(mode);
 $('menu').onclick=goHome;$('quit').onclick=goHome;
@@ -604,7 +629,7 @@ function spin(){if(state!=='home')return;if(!map.isMoving()){const c=map.getCent
 renderModes();renderCode();
 
 // ---------- boot ----------
-if(code)ensureAuth().catch(e=>console.warn('Map Rap: leaderboard sign-in failed',e));
+if(code)ensureAuth().then(flushPending).catch(e=>console.warn('Map Rap: leaderboard sign-in failed',e));
 const geo=fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json').then(r=>r.json()).then(buildCountries);
 const loaded=new Promise(res=>map.on('load',res));
 Promise.all([geo,loaded]).then(()=>{
