@@ -286,8 +286,12 @@ function gcPath(a,b,n){const l1=a[0]*RAD,p1=a[1]*RAD,l2=b[0]*RAD,p2=b[1]*RAD;con
     if(prev!=null){while(lon-prev>180)lon-=360;while(prev-lon>180)lon+=360}prev=lon;out.push([lon,lat])}return out}
 function inRing(p,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];
   if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c}
-function inPoly(p,poly){if(!inRing(p,poly.rings[0]))return false;for(let k=1;k<poly.rings.length;k++)if(inRing(p,poly.rings[k]))return false;return true}
-function inBox(p,b){return p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]}
+function inPoly1(p,poly){if(!inRing(p,poly.rings[0]))return false;for(let k=1;k<poly.rings.length;k++)if(inRing(p,poly.rings[k]))return false;return true}
+function inBox1(p,b){return p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]}
+// For shapes shifted past 180°, also test the point shifted by +360°.
+const alt=p=>[p[0]+360,p[1]];
+function inPoly(p,poly){return inPoly1(p,poly)||(!!poly.wrapped&&inPoly1(alt(p),poly))}
+function inBox(p,b){return inBox1(p,b)||inBox1(alt(p),b)}
 function nearestVert(p,c){let best=1e9,bp=null;for(const poly of c.polys)for(const v of poly.rings[0]){const d=miles(p,v);if(d<best){best=d;bp=poly}}return{d:best,poly:bp}}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2600)}
 
@@ -297,11 +301,20 @@ function buildCountries(topo){
   const fc=topojson.feature(topo,topo.objects.countries);
   for(const f of fc.features){if(!f.geometry)continue;
     const raw=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
-    const polys=raw.map(rings=>{let b=[180,90,-180,-90];for(const[x,y]of rings[0]){b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)]}return{rings,bbox:b}});
-    const c={name:f.properties.name,geom:f.geometry,polys};WORLD.push(c);BYNAME.set(c.name.toLowerCase(),c)}
+    const polys=raw.map(rings0=>{
+      // Shapes that cross the ±180° line (eastern Russia, Fiji) would otherwise read as
+      // a band around the whole planet. Shift their western half by +360° so they stay whole.
+      let wrapped=false;
+      const polar=rings0[0].some(([,y])=>y<-80); // Antarctica wraps the pole and is fine as is
+      if(!polar)for(const r of rings0)for(let i=1;i<r.length;i++)if(Math.abs(r[i][0]-r[i-1][0])>180)wrapped=true;
+      const rings=wrapped?rings0.map(r=>r.map(([x,y])=>[x<0?x+360:x,y])):rings0;
+      let b=[1e9,90,-1e9,-90];for(const[x,y]of rings[0]){b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)]}
+      return{rings,bbox:b,wrapped}});
+    const geom={type:'MultiPolygon',coordinates:polys.map(p=>p.rings)};
+    const c={name:f.properties.name,geom,polys};WORLD.push(c);BYNAME.set(c.name.toLowerCase(),c)}
 }
 const byName=n=>BYNAME.get((ALIAS[n]||n).toLowerCase());
-function countryAt(p){for(const c of WORLD)for(const poly of c.polys)if(inBox(p,poly.bbox)&&inPoly(p,poly))return c;return null}
+function countryAt(p){if(p[1]<-72)return byName('Antarctica')||null;for(const c of WORLD)for(const poly of c.polys)if(inBox(p,poly.bbox)&&inPoly(p,poly))return c;return null}
 
 // ---------- leaderboard backend ----------
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});

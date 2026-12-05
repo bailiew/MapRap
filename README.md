@@ -2,7 +2,7 @@
 
 A free geography game for playing with friends. Find places on a satellite globe, press and hold to drop your pin, and compare scores on a private group leaderboard.
 
-**Play:** https://YOUR-USERNAME.github.io/map-rap/
+**Play:** https://bailiew.github.io/MapRap/
 
 ## How it works
 
