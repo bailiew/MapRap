@@ -107,6 +107,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .field .mini.ghost{background:none;color:var(--sand2);border:1px solid var(--line)}
 .field .ok{color:#c5e3a3;font-weight:700;flex:1}
 .row{display:flex;gap:8px}.row>*{flex:1}
+.row.three .btn{font-size:15px;padding:0 4px}
+.row.three .btn.today{border-color:var(--sand);color:var(--sand);font-weight:700}
 .note{font-size:13px;color:var(--sand2);text-align:center;margin:0}
 .note.err{color:#f0b08a}
 
@@ -184,7 +186,7 @@ ol.lb small{color:var(--sand2);font-size:13px;display:block;white-space:nowrap;o
   <div class="field" id="codeField"></div>
   <p class="note" id="homeNote"></p>
   <button class="btn" id="playLevels">Levels</button>
-  <div class="row"><button class="btn ghost" id="playRandom">Random game</button><button class="btn ghost" id="openBoard">Leaderboard</button></div>
+  <div class="row three"><button class="btn ghost" id="playDaily">Daily</button><button class="btn ghost" id="playRandom">Random</button><button class="btn ghost" id="openBoard">Leaderboard</button></div>
 </div></section>
 
 <section class="screen" id="levels"><div class="wrap">
@@ -240,25 +242,35 @@ const MODES={
 // so levels get harder step by step while each still goes Easy → Hardest.
 // [name, country, lat, lon]
 const CITIES=[
- [['New York','United States',40.7128,-74.006],['London','United Kingdom',51.5072,-0.1276],['Paris','France',48.8566,2.3522],['Tokyo','Japan',35.6762,139.6503],['Sydney','Australia',-33.8688,151.2093],['Los Angeles','United States',34.0522,-118.2437],['Rome','Italy',41.9028,12.4964],['Moscow','Russia',55.7558,37.6173],['Beijing','China',39.9042,116.4074],['Cairo','Egypt',30.0444,31.2357],['Rio de Janeiro','Brazil',-22.9068,-43.1729],['Toronto','Canada',43.6532,-79.3832],['Mexico City','Mexico',19.4326,-99.1332],['Mumbai','India',19.076,72.8777]],
- [['Berlin','Germany',52.52,13.405],['Madrid','Spain',40.4168,-3.7038],['Chicago','United States',41.8781,-87.6298],['Istanbul','Turkey',41.0082,28.9784],['Dubai','United Arab Emirates',25.2048,55.2708],['Seoul','South Korea',37.5665,126.978],['Bangkok','Thailand',13.7563,100.5018],['Singapore','Singapore',1.3521,103.8198],['Athens','Greece',37.9838,23.7275],['Buenos Aires','Argentina',-34.6037,-58.3816],['Vancouver','Canada',49.2827,-123.1207],['Cape Town','South Africa',-33.9249,18.4241],['Lima','Peru',-12.0464,-77.0428],['Nairobi','Kenya',-1.2921,36.8219]],
- [['Stockholm','Sweden',59.3293,18.0686],['Havana','Cuba',23.1136,-82.3666],['Denver','United States',39.7392,-104.9903],['Auckland','New Zealand',-36.8485,174.7633],['Kyiv','Ukraine',50.4501,30.5234],['Manila','Philippines',14.5995,120.9842],['Jakarta','Indonesia',-6.2088,106.8456],['Tehran','Iran',35.6892,51.389],['Bogotá','Colombia',4.711,-74.0721],['Santiago','Chile',-33.4489,-70.6693],['Casablanca','Morocco',33.5731,-7.5898],['Hanoi','Vietnam',21.0278,105.8342],['Karachi','Pakistan',24.8607,67.0011],['Lagos','Nigeria',6.5244,3.3792]],
- [['Reykjavík','Iceland',64.1466,-21.9426],['Perth','Australia',-31.9505,115.8605],['Anchorage','United States',61.2181,-149.9003],['Kathmandu','Nepal',27.7172,85.324],['Quito','Ecuador',-0.1807,-78.4678],['Montevideo','Uruguay',-34.9011,-56.1645],['Addis Ababa','Ethiopia',9.03,38.74],['Tbilisi','Georgia',41.7151,44.8271],['Medellín','Colombia',6.2442,-75.5812],['Accra','Ghana',5.6037,-0.187],['Almaty','Kazakhstan',43.222,76.8512],['Tashkent','Uzbekistan',41.2995,69.2401],['Ulaanbaatar','Mongolia',47.8864,106.9057],['Kinshasa','DR Congo',-4.4419,15.2663]],
- [['Yakutsk','Russia',62.0355,129.6755],['Windhoek','Namibia',-22.5609,17.0658],['Thimphu','Bhutan',27.4728,89.639],['Port Moresby','Papua New Guinea',-9.4438,147.1803],['Paramaribo','Suriname',5.852,-55.2038],['Asunción','Paraguay',-25.2637,-57.5759],['Lusaka','Zambia',-15.3875,28.3228],['Vientiane','Laos',17.9757,102.6331],['Antananarivo','Madagascar',-18.8792,47.5079],['Bishkek','Kyrgyzstan',42.8746,74.5698],['Dushanbe','Tajikistan',38.5598,68.787],['Ashgabat','Turkmenistan',37.9601,58.3261],['Nouakchott','Mauritania',18.0735,-15.9582],['Ouagadougou','Burkina Faso',12.3714,-1.5197]]
+ [['New York','United States',40.7128,-74.006],['London','United Kingdom',51.5072,-0.1276],['Paris','France',48.8566,2.3522],['Tokyo','Japan',35.6762,139.6503],['Sydney','Australia',-33.8688,151.2093],['Los Angeles','United States',34.0522,-118.2437],['Rome','Italy',41.9028,12.4964],['Moscow','Russia',55.7558,37.6173],['Beijing','China',39.9042,116.4074],['Cairo','Egypt',30.0444,31.2357],['Rio de Janeiro','Brazil',-22.9068,-43.1729],['Toronto','Canada',43.6532,-79.3832],['Mexico City','Mexico',19.4326,-99.1332],['Mumbai','India',19.076,72.8777],
+  ['San Francisco','United States',37.7749,-122.4194],['Barcelona','Spain',41.3874,2.1686],['Amsterdam','Netherlands',52.3676,4.9041],['Las Vegas','United States',36.1699,-115.1398],['Miami','United States',25.7617,-80.1918],['Shanghai','China',31.2304,121.4737]],
+ [['Berlin','Germany',52.52,13.405],['Madrid','Spain',40.4168,-3.7038],['Chicago','United States',41.8781,-87.6298],['Istanbul','Turkey',41.0082,28.9784],['Dubai','United Arab Emirates',25.2048,55.2708],['Seoul','South Korea',37.5665,126.978],['Bangkok','Thailand',13.7563,100.5018],['Singapore','Singapore',1.3521,103.8198],['Athens','Greece',37.9838,23.7275],['Buenos Aires','Argentina',-34.6037,-58.3816],['Vancouver','Canada',49.2827,-123.1207],['Cape Town','South Africa',-33.9249,18.4241],['Lima','Peru',-12.0464,-77.0428],['Nairobi','Kenya',-1.2921,36.8219],
+  ['New Delhi','India',28.6139,77.209],['Lisbon','Portugal',38.7223,-9.1393],['Vienna','Austria',48.2082,16.3738],['Prague','Czechia',50.0755,14.4378],['Dublin','Ireland',53.3498,-6.2603],['Melbourne','Australia',-37.8136,144.9631]],
+ [['Stockholm','Sweden',59.3293,18.0686],['Havana','Cuba',23.1136,-82.3666],['Denver','United States',39.7392,-104.9903],['Auckland','New Zealand',-36.8485,174.7633],['Kyiv','Ukraine',50.4501,30.5234],['Manila','Philippines',14.5995,120.9842],['Jakarta','Indonesia',-6.2088,106.8456],['Tehran','Iran',35.6892,51.389],['Bogotá','Colombia',4.711,-74.0721],['Santiago','Chile',-33.4489,-70.6693],['Casablanca','Morocco',33.5731,-7.5898],['Hanoi','Vietnam',21.0278,105.8342],['Karachi','Pakistan',24.8607,67.0011],['Lagos','Nigeria',6.5244,3.3792],
+  ['Warsaw','Poland',52.2297,21.0122],['Oslo','Norway',59.9139,10.7522],['Helsinki','Finland',60.1699,24.9384],['Riyadh','Saudi Arabia',24.7136,46.6753],['Kuala Lumpur','Malaysia',3.139,101.6869],['Caracas','Venezuela',10.4806,-66.9036]],
+ [['Reykjavík','Iceland',64.1466,-21.9426],['Perth','Australia',-31.9505,115.8605],['Anchorage','United States',61.2181,-149.9003],['Kathmandu','Nepal',27.7172,85.324],['Quito','Ecuador',-0.1807,-78.4678],['Montevideo','Uruguay',-34.9011,-56.1645],['Addis Ababa','Ethiopia',9.03,38.74],['Tbilisi','Georgia',41.7151,44.8271],['Medellín','Colombia',6.2442,-75.5812],['Accra','Ghana',5.6037,-0.187],['Almaty','Kazakhstan',43.222,76.8512],['Tashkent','Uzbekistan',41.2995,69.2401],['Ulaanbaatar','Mongolia',47.8864,106.9057],['Kinshasa','DR Congo',-4.4419,15.2663],
+  ['Baku','Azerbaijan',40.4093,49.8671],['Dhaka','Bangladesh',23.8103,90.4125],['Guatemala City','Guatemala',14.6349,-90.5069],['La Paz','Bolivia',-16.4897,-68.1193],['Dakar','Senegal',14.7167,-17.4677],['Khartoum','Sudan',15.5007,32.5599]],
+ [['Yakutsk','Russia',62.0355,129.6755],['Windhoek','Namibia',-22.5609,17.0658],['Thimphu','Bhutan',27.4728,89.639],['Port Moresby','Papua New Guinea',-9.4438,147.1803],['Paramaribo','Suriname',5.852,-55.2038],['Asunción','Paraguay',-25.2637,-57.5759],['Lusaka','Zambia',-15.3875,28.3228],['Vientiane','Laos',17.9757,102.6331],['Antananarivo','Madagascar',-18.8792,47.5079],['Bishkek','Kyrgyzstan',42.8746,74.5698],['Dushanbe','Tajikistan',38.5598,68.787],['Ashgabat','Turkmenistan',37.9601,58.3261],['Nouakchott','Mauritania',18.0735,-15.9582],['Ouagadougou','Burkina Faso',12.3714,-1.5197],
+  ['Juba','South Sudan',4.8594,31.5713],['Bangui','Central African Republic',4.3947,18.5582],['Nuuk','Greenland',64.1835,-51.7216],['Hobart','Australia',-42.8821,147.3272],['Tegucigalpa','Honduras',14.0723,-87.1921],['Chișinău','Moldova',47.0105,28.8638]]
 ];
 const COUNTRIES=[
- ['United States','Canada','Brazil','Australia','Russia','China','India','Mexico','Japan','France','Italy','Egypt','Argentina','South Africa'],
- ['United Kingdom','Germany','Spain','Turkey','Saudi Arabia','Sweden','Chile','Peru','Indonesia','Thailand','Iran','Mongolia','Kenya','Nigeria','Colombia','Pakistan'],
- ['Greece','Norway','New Zealand','Poland','Ukraine','Morocco','Vietnam','Philippines','Venezuela','Madagascar','Kazakhstan','Algeria','Ethiopia','Afghanistan'],
- ['Cuba','Finland','Romania','Nepal','Ecuador','Bolivia','Iraq','Paraguay','Myanmar','Somalia','Tanzania','Angola','Zambia','Uzbekistan'],
- ['Belarus','Bhutan','Laos','Botswana','Moldova','Guyana','Malawi','Eritrea','Togo','Benin','Kyrgyzstan','Tajikistan','Turkmenistan','Burkina Faso']
+ ['United States','Canada','Brazil','Australia','Russia','China','India','Mexico','Japan','France','Italy','Egypt','Argentina','South Africa','Greenland','Portugal','Ireland','Iceland','South Korea','Netherlands'],
+ ['United Kingdom','Germany','Spain','Turkey','Saudi Arabia','Sweden','Chile','Peru','Indonesia','Thailand','Iran','Mongolia','Kenya','Nigeria','Colombia','Pakistan','Denmark','Switzerland','Austria','Malaysia'],
+ ['Greece','Norway','New Zealand','Poland','Ukraine','Morocco','Vietnam','Philippines','Venezuela','Madagascar','Kazakhstan','Algeria','Ethiopia','Afghanistan','Libya','Sudan','Mali','Bangladesh','Sri Lanka','Cambodia'],
+ ['Cuba','Finland','Romania','Nepal','Ecuador','Bolivia','Iraq','Paraguay','Myanmar','Somalia','Tanzania','Angola','Zambia','Uzbekistan','Uruguay','Panama','Syria','Jordan','Yemen','Oman'],
+ ['Belarus','Bhutan','Laos','Botswana','Moldova','Guyana','Malawi','Eritrea','Togo','Benin','Kyrgyzstan','Tajikistan','Turkmenistan','Burkina Faso','Lithuania','Latvia','Estonia','Slovakia','Rwanda','Burundi']
 ];
 const LANDMARKS=[
- [['Eiffel Tower','France',48.8584,2.2945],['Statue of Liberty','United States',40.6892,-74.0445],['Great Pyramid of Giza','Egypt',29.9792,31.1342],['Big Ben','United Kingdom',51.5007,-0.1246],['Colosseum','Italy',41.8902,12.4922],['Golden Gate Bridge','United States',37.8199,-122.4783],['Sydney Opera House','Australia',-33.8568,151.2153],['Taj Mahal','India',27.1751,78.0421],['Christ the Redeemer','Brazil',-22.9519,-43.2105],['Mount Fuji','Japan',35.3606,138.7274]],
- [['Grand Canyon','United States',36.1069,-112.1129],['Niagara Falls','Canada',43.0962,-79.0377],['Leaning Tower of Pisa','Italy',43.723,10.3966],['Stonehenge','United Kingdom',51.1789,-1.8262],['Mount Rushmore','United States',43.8791,-103.4591],['Acropolis','Greece',37.9715,23.7257],['Sagrada Família','Spain',41.4036,2.1744],['Great Wall at Badaling','China',40.3588,116.0204],['Machu Picchu','Peru',-13.1631,-72.545],['Uluru','Australia',-25.3444,131.0369],['Mount Kilimanjaro','Tanzania',-3.0674,37.3556]],
- [["St. Basil's Cathedral",'Russia',55.7525,37.6231],['Burj Khalifa','United Arab Emirates',25.1972,55.2744],['Mount Everest','Nepal',27.9881,86.925],['Chichén Itzá','Mexico',20.6843,-88.5678],['Matterhorn','Switzerland',45.9763,7.6586],['Neuschwanstein Castle','Germany',47.5576,10.7498],['Petra','Jordan',30.3285,35.4444],['Iguazu Falls','Brazil',-25.6953,-54.4367],['Angkor Wat','Cambodia',13.4125,103.867],['Victoria Falls','Zimbabwe',-17.9243,25.8572],['Moraine Lake','Canada',51.3217,-116.186],['Ha Long Bay','Vietnam',20.9101,107.1839]],
- [['Hagia Sophia','Turkey',41.0086,28.9802],['Table Mountain','South Africa',-33.9628,18.4098],['Old Faithful','United States',44.4605,-110.8281],['Cliffs of Moher','Ireland',52.9715,-9.4309],['Alhambra','Spain',37.1761,-3.5881],['Lake Baikal','Russia',53.5587,108.165],['Geirangerfjord','Norway',62.1049,7.0947],['Salar de Uyuni','Bolivia',-20.1338,-67.4891],['Borobudur','Indonesia',-7.6079,110.2038],['Torres del Paine','Chile',-50.9423,-73.4068],['Bagan temples','Myanmar',21.1717,94.8585]],
- [['Pamukkale terraces','Turkey',37.9204,29.1212],['Wadi Rum','Jordan',29.5321,35.4206],["Tiger's Nest Monastery",'Bhutan',27.4918,89.3638],['Zhangjiajie pillars','China',29.3249,110.4343],['Avenue of the Baobabs','Madagascar',-20.2507,44.4186],['Sossusvlei dunes','Namibia',-24.7275,15.3434],['Göbekli Tepe','Turkey',37.2232,38.9224],['Rock churches of Lalibela','Ethiopia',12.0317,39.0476],['Darvaza Gas Crater','Turkmenistan',40.2526,58.4397],['Great Mosque of Djenné','Mali',13.9053,-4.555],['Mount Roraima','Venezuela',5.1433,-60.7625],['Kaieteur Falls','Guyana',5.175,-59.4806]]
+ [['Eiffel Tower','France',48.8584,2.2945],['Statue of Liberty','United States',40.6892,-74.0445],['Great Pyramid of Giza','Egypt',29.9792,31.1342],['Big Ben','United Kingdom',51.5007,-0.1246],['Colosseum','Italy',41.8902,12.4922],['Golden Gate Bridge','United States',37.8199,-122.4783],['Sydney Opera House','Australia',-33.8568,151.2153],['Taj Mahal','India',27.1751,78.0421],['Christ the Redeemer','Brazil',-22.9519,-43.2105],['Mount Fuji','Japan',35.3606,138.7274],
+  ['Empire State Building','United States',40.7484,-73.9857],['Hollywood Sign','United States',34.1341,-118.3215],['Brandenburg Gate','Germany',52.5163,13.3777],['Forbidden City','China',39.9163,116.3972],['CN Tower','Canada',43.6426,-79.3871],['Grand Canal of Venice','Italy',45.4408,12.3155],['Great Barrier Reef','Australia',-18.2871,147.6992],['Mount Vesuvius','Italy',40.821,14.426],['Loch Ness','United Kingdom',57.3229,-4.4244],['Palm Jumeirah','United Arab Emirates',25.1124,55.139]],
+ [['Grand Canyon','United States',36.1069,-112.1129],['Niagara Falls','Canada/United States',43.0962,-79.0377],['Leaning Tower of Pisa','Italy',43.723,10.3966],['Stonehenge','United Kingdom',51.1789,-1.8262],['Mount Rushmore','United States',43.8791,-103.4591],['Acropolis','Greece',37.9715,23.7257],['Sagrada Família','Spain',41.4036,2.1744],['Great Wall at Badaling','China',40.3588,116.0204],['Machu Picchu','Peru',-13.1631,-72.545],['Uluru','Australia',-25.3444,131.0369],['Mount Kilimanjaro','Tanzania',-3.0674,37.3556],
+  ['Petronas Towers','Malaysia',3.1579,101.7116],['Edinburgh Castle','United Kingdom',55.9486,-3.1999],['Teotihuacan pyramids','Mexico',19.6925,-98.8438],['Mont-Saint-Michel','France',48.6361,-1.5115],['Half Dome, Yosemite','United States',37.7459,-119.5332],['Santorini','Greece',36.4618,25.3753],['Terracotta Army','China',34.3853,109.2786],['Hiroshima Peace Memorial','Japan',34.3955,132.4536],['Cologne Cathedral','Germany',50.9413,6.9583]],
+ [["St. Basil's Cathedral",'Russia',55.7525,37.6231],['Burj Khalifa','United Arab Emirates',25.1972,55.2744],['Mount Everest','Nepal/China',27.9881,86.925],['Chichén Itzá','Mexico',20.6843,-88.5678],['Matterhorn','Switzerland',45.9763,7.6586],['Neuschwanstein Castle','Germany',47.5576,10.7498],['Petra','Jordan',30.3285,35.4444],['Iguazu Falls','Brazil/Argentina',-25.6953,-54.4367],['Angkor Wat','Cambodia',13.4125,103.867],['Victoria Falls','Zimbabwe/Zambia',-17.9243,25.8572],['Moraine Lake','Canada',51.3217,-116.186],['Ha Long Bay','Vietnam',20.9101,107.1839],
+  ['Plitvice Lakes','Croatia',44.8654,15.582],['Bran Castle','Romania',45.5149,25.3672],['Charles Bridge','Czechia',50.0865,14.4114],['Lake Bled','Slovenia',46.3625,14.0936],['Potala Palace','China',29.6578,91.1169],['Sigiriya rock fortress','Sri Lanka',7.957,80.7603],['Meteora monasteries','Greece',39.7217,21.6306],['Ephesus','Turkey',37.9395,27.341]],
+ [['Hagia Sophia','Turkey',41.0086,28.9802],['Table Mountain','South Africa',-33.9628,18.4098],['Old Faithful','United States',44.4605,-110.8281],['Cliffs of Moher','Ireland',52.9715,-9.4309],['Alhambra','Spain',37.1761,-3.5881],['Lake Baikal','Russia',53.5587,108.165],['Geirangerfjord','Norway',62.1049,7.0947],['Salar de Uyuni','Bolivia',-20.1338,-67.4891],['Borobudur','Indonesia',-7.6079,110.2038],['Torres del Paine','Chile',-50.9423,-73.4068],['Bagan temples','Myanmar',21.1717,94.8585],
+  ['Persepolis','Iran',29.9355,52.8916],['Leptis Magna','Libya',32.6383,14.2905],['Abu Simbel','Egypt',22.3372,31.6258],['Mount Kailash','China',31.0675,81.3119],['Shwedagon Pagoda','Myanmar',16.7983,96.1497],['Great Blue Hole','Belize',17.3157,-87.5348],['Chocolate Hills','Philippines',9.8297,124.1398],['Fairy chimneys of Cappadocia','Turkey',38.6431,34.8289],['Rila Monastery','Bulgaria',42.1334,23.3401]],
+ [['Pamukkale terraces','Turkey',37.9204,29.1212],['Wadi Rum','Jordan',29.5321,35.4206],["Tiger's Nest Monastery",'Bhutan',27.4918,89.3638],['Zhangjiajie pillars','China',29.3249,110.4343],['Avenue of the Baobabs','Madagascar',-20.2507,44.4186],['Sossusvlei dunes','Namibia',-24.7275,15.3434],['Göbekli Tepe','Turkey',37.2232,38.9224],['Rock churches of Lalibela','Ethiopia',12.0317,39.0476],['Darvaza Gas Crater','Turkmenistan',40.2526,58.4397],['Great Mosque of Djenné','Mali',13.9053,-4.555],['Mount Roraima','Venezuela',5.1433,-60.7625],['Kaieteur Falls','Guyana',5.175,-59.4806],
+  ['Lake Natron','Tanzania',-2.4167,36.0],['Socotra Island','Yemen',12.4634,53.8237],['Danakil Depression','Ethiopia',14.2417,40.3],['Great Zimbabwe ruins','Zimbabwe',-20.2674,30.9338],['Chefchaouen blue city','Morocco',35.1688,-5.2636],['Mir Castle','Belarus',53.4511,26.4729],['Ilulissat Icefjord','Greenland',69.1667,-49.9],['Bamiyan Valley','Afghanistan',34.8327,67.8231]]
 ];
 const POOLS={cities:CITIES,countries:COUNTRIES,landmarks:LANDMARKS};
 const LEVELS=Object.fromEntries(Object.entries(POOLS).map(([k,p])=>[k,Math.min(...p.map(t=>t.length))]));
@@ -377,13 +389,19 @@ function resolve(m,tier,it){
   const pt=[it[3],it[2]];
   if(m==='cities'){const c=countryAt(pt)||byName(it[1])||WORLD.reduce((a,c)=>{const d=nearestVert(pt,c).d;return d<a.d?{d,c}:a},{d:1e9}).c;
     return{tier,name:it[0],sub:it[1],pt,country:c}}
-  const c=byName(it[1])||countryAt(pt);
+  // Landmarks on a border list both countries ("Canada/United States"); either counts.
+  const names=it[1].split('/'),c=byName(names[0])||countryAt(pt),alts=names.slice(1).map(byName).filter(Boolean);
   const poly=c.polys.find(p=>inBox(pt,p.bbox)&&inPoly(pt,p))||nearestVert(pt,c).poly;
-  const b=poly.bbox;return{tier,name:it[0],sub:'Tap the country it’s in',countryName:it[1],pt,country:c,poly,span:miles([b[0],b[1]],[b[2],b[3]])}
+  const b=poly.bbox;return{tier,name:it[0],sub:'Tap the country it’s in',countryName:names.join(' or '),pt,country:c,alts,poly,span:miles([b[0],b[1]],[b[2],b[3]])}
 }
-function makeRounds(m,level){
+// Same seed → same picks on every phone, so everyone gets the same Daily.
+function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
+function makeRounds(m,level,day){
+  const rnd=day?seeded('maprap|'+day+'|'+m):null;
   return POOLS[m].map((pool,i)=>{
     if(level)return resolve(m,i,pool[level-1]);
+    if(rnd)return resolve(m,i,pool[Math.floor(rnd()*pool.length)]);
     let opts=pool.filter(x=>!recent.has(JSON.stringify(x)));if(!opts.length)opts=pool;
     const it=pick(opts);recent.add(JSON.stringify(it));return resolve(m,i,it)})
 }
@@ -396,11 +414,12 @@ function setMask(c){
 }
 const topPad=()=>$('hud').getBoundingClientRect().bottom+12;
 
-function startGame(m,level){
+function startGame(m,opts={}){
   if(!ready)return;
-  mode=m;game={mode:m,level:level||null,rounds:makeRounds(m,level),i:0,results:[]};if(recent.size>60)recent.clear();
+  const level=opts.level||null,day=today(),daily=!!opts.daily;
+  mode=m;game={mode:m,level,daily,day,rounds:makeRounds(m,level,daily?day:null),i:0,results:[]};if(recent.size>60)recent.clear();
   state='moving';show(null);$('hud').classList.add('on');
-  $('gameTag').textContent=level?'Level '+level:'Random';
+  $('gameTag').textContent=level?'Level '+level:daily?'Daily':'Random';
   $('dots').innerHTML=TIERS.map(()=>'<i></i>').join('');
   startRound();
 }
@@ -447,9 +466,9 @@ function score(r,g,secs){
     const nv=nearestVert(g,c);d=inside?0:nv.d;acc=inside?85:75*reach(d);
     const b=(hit||nv.poly).bbox;ref=[(b[0]+b[2])/2,(b[1]+b[3])/2];refSpan=miles([b[0],b[1]],[b[2],b[3]])}
   else if(m==='cities'){d=miles(g,r.pt);const gc=countryAt(g);countryOK=(gc&&gc===r.country)||d<15;acc=(countryOK?15:0)+70*reach(d)}
-  else{d=miles(g,r.pt);countryOK=!!hitIn(r.country);refSpan=r.span;
+  else{d=miles(g,r.pt);const opts=[r.country,...(r.alts||[])];countryOK=opts.some(c=>hitIn(c));refSpan=r.span;
     if(countryOK){bonus=Math.round(25*Math.exp(-d/Math.max(30,r.span/8)));acc=60+bonus}
-    else acc=55*reach(nearestVert(g,r.country).d)}
+    else acc=55*reach(Math.min(...opts.map(c=>nearestVert(g,c).d)))}
   const spd=15*clamp(1-(secs-5)/40,0,1)*(acc/85),pts=clamp(Math.round(acc+spd),0,100);
   return{d,inside,countryOK,bonus,ref,refSpan,acc:Math.round(acc),spd:Math.round(spd),pts,w:pts*TIERS[r.tier].m,secs,guessIn:countryAt(g),g}
 }
@@ -467,7 +486,7 @@ function commit(h){
   markers.push(new maplibregl.Marker({element:pin,anchor:'bottom-left',offset:[-3,3]}).setLngLat(h.ll).addTo(map));
   if(game.mode!=='countries'){const g=document.createElement('div');g.className='goal';markers.push(new maplibregl.Marker({element:g}).setLngLat(r.pt).addTo(map));
     setData('path',[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:gcPath(h.ll,r.pt,64)}}])}
-  setData('hl',[{type:'Feature',properties:{},geometry:r.country.geom}]);
+  setData('hl',[r.country,...(r.alts||[])].map(c=>({type:'Feature',properties:{},geometry:c.geom})));
   renderSheet(r,res);
   requestAnimationFrame(()=>{
     const sheetH=$('sheetCard').getBoundingClientRect().height+20;
@@ -498,7 +517,9 @@ function renderSheet(r,res){
 }
 
 // ---------- end ----------
-const gameLabel=g=>MODES[g.mode].label+(g.level?' · Level '+g.level:' · Random');
+const shortDay=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const gameLabel=g=>MODES[g.mode].label+(g.level?' · Level '+g.level:g.daily?' · Daily '+shortDay(g.day):' · Random');
+const dailyScore=(m,d)=>(store.get('mr.daily',{})[m]||{})[d];
 const totalOf=g=>Math.round(g.results.reduce((s,x)=>s+x.res.w,0));
 function shareText(){return'Map Rap · '+gameLabel(game)+'\n'+game.results.map(x=>x.res.pts+emoji(x.res.pts)).join(' ')+'\nFinal score: '+fmt(totalOf(game))}
 async function finish(){
@@ -511,15 +532,16 @@ async function finish(){
   $('share').textContent=shareText();
   let firstTry=false;
   if(g.level){const p=progress();p[g.mode]=p[g.mode]||{};firstTry=p[g.mode][g.level]==null;if(firstTry)p[g.mode][g.level]=total;store.set('mr.levels',p)}
+  if(g.daily){const p=store.get('mr.daily',{});p[g.mode]=p[g.mode]||{};firstTry=p[g.mode][g.day]==null;if(firstTry)p[g.mode][g.day]=total;store.set('mr.daily',p)}
   const more=g.level&&g.level<LEVELS[g.mode];
-  $('primaryEnd').textContent=g.level?(more?'Next level':'Back to levels'):'Play again';
+  $('primaryEnd').textContent=g.level?(more?'Next level':'Back to levels'):g.daily?'See today’s board':'Play again';
   const post=$('posted');post.hidden=false;post.className='posted';
   show('end');
-  const entry={p_mode:g.mode,p_kind:g.level?'level':'random',p_level:g.level,
-    p_rounds:g.results.map(x=>x.res.pts),p_guesses:g.results.map(x=>[+x.res.g[0].toFixed(4),+x.res.g[1].toFixed(4)]),p_day:today()};
+  const entry={p_mode:g.mode,p_kind:g.level?'level':g.daily?'daily':'random',p_level:g.level,
+    p_rounds:g.results.map(x=>x.res.pts),p_guesses:g.results.map(x=>[+x.res.g[0].toFixed(4),+x.res.g[1].toFixed(4)]),p_day:g.day};
   const name=($('name').value||'').trim();
   if(!code||!name){
-    if(!g.level||firstTry)addPending(entry);
+    if(!(g.level||g.daily)||firstTry)addPending(entry);
     post.className='posted no';
     post.textContent=(!code&&!name?'Add your name and group code':!code?'Join a group code':'Add your name')+' on the home screen and this score will post automatically.';
     return}
@@ -528,7 +550,7 @@ async function finish(){
     const res=await rpc('submit_score',{p_code:code,p_name:name,...entry});
     if(g!==game)return;
     if(res.counted){post.className='posted ok';post.textContent='Posted to '+(boardName||'your board')+'.'}
-    else{post.textContent='Replay: only your first try at this level counts on the board.'}
+    else{post.textContent=g.daily?'Replay: only your first try at today’s Daily counts on the board.':'Replay: only your first try at this level counts on the board.'}
   }catch(e){
     const m=e.message||'';
     if(m.includes('bad code'))setCode('','');
@@ -550,7 +572,7 @@ async function flushPending(){
   finally{flushing=false}
   if(posted)toast('Posted '+posted+' earlier score'+(posted>1?'s':'')+' to '+(boardName||'your board'));
 }
-$('primaryEnd').onclick=()=>{const g=game;if(!g.level)startGame(g.mode);else if(g.level<LEVELS[g.mode])startGame(g.mode,g.level+1);else openLevels(g.mode)};
+$('primaryEnd').onclick=()=>{const g=game;if(g.daily)openBoard('end');else if(!g.level)startGame(g.mode);else if(g.level<LEVELS[g.mode])startGame(g.mode,{level:g.level+1});else openLevels(g.mode)};
 $('copy').onclick=async()=>{const t=shareText();try{await navigator.clipboard.writeText(t);toast('Copied! Paste it to your friends')}catch(e){
   const r=document.createRange();r.selectNodeContents($('share'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected. Tap Copy in the menu')}};
 
@@ -560,34 +582,41 @@ function openLevels(m){
   const nx=nextLevel(m);
   $('lgrid').innerHTML=Array.from({length:LEVELS[m]},(_,k)=>{const l=k+1,s=levelScore(m,l),open=l<=nx;
     return`<button class="lv ${s!=null?'done':''} ${l===nx&&s==null?'next':''}" data-l="${l}" ${open?'':'disabled'} aria-label="Level ${l}"><b>${l}</b><small>${s!=null?fmt(s):open?'Play':'Locked'}</small></button>`}).join('');
-  $('lgrid').onclick=e=>{const b=e.target.closest('.lv');if(b&&!b.disabled)startGame(m,+b.dataset.l)};
+  $('lgrid').onclick=e=>{const b=e.target.closest('.lv');if(b&&!b.disabled)startGame(m,{level:+b.dataset.l})};
   show('levels');
 }
 $('lvClose').onclick=goHome;
 
 // ---------- leaderboard screen ----------
-let lb={mode:'cities',kind:'level',level:1,range:'today'},boardBack='home',lbReq=0;
-function openBoard(from){boardBack=from;
-  if(game&&from==='end'){lb.mode=game.mode;lb.kind=game.level?'level':'random';if(game.level)lb.level=game.level}
+let lb={mode:'cities',kind:'level',level:1,range:'today',back:0},boardBack='home',lbReq=0;
+const dayAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function openBoard(from){boardBack=from;lb.back=0;
+  if(game&&from==='end'){lb.mode=game.mode;lb.kind=game.level?'level':game.daily?'daily':'random';if(game.level)lb.level=game.level}
   else{lb.mode=mode;lb.level=Math.max(1,Math.min(nextLevel(mode),LEVELS[mode]))}
   renderBoard();show('board')}
 function renderBoard(){
   $('bTitle').textContent=boardName||'Leaderboard';
   $('lbModes').innerHTML=Object.entries(MODES).map(([k,v])=>`<button data-m="${k}" aria-pressed="${k===lb.mode}">${v.label}</button>`).join('');
-  $('lbKind').innerHTML=[['level','Levels'],['random','Random']].map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===lb.kind}">${v}</button>`).join('');
+  $('lbKind').innerHTML=[['level','Levels'],['daily','Daily'],['random','Random']].map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===lb.kind}">${v}</button>`).join('');
   lb.level=clamp(lb.level,1,LEVELS[lb.mode]);
+  const dayLabel=lb.back===0?'Today':lb.back===1?'Yesterday':shortDay(dayAgo(lb.back));
   $('lbSub').innerHTML=lb.kind==='level'
     ?`<div class="stepper"><button id="lvPrev" aria-label="Previous level" ${lb.level<=1?'disabled':''}>‹</button><b>Level ${lb.level}</b><button id="lvNext" aria-label="Next level" ${lb.level>=LEVELS[lb.mode]?'disabled':''}>›</button></div>`
+    :lb.kind==='daily'
+    ?`<div class="stepper"><button id="lvPrev" aria-label="Earlier day" ${lb.back>=30?'disabled':''}>‹</button><b>Daily · ${dayLabel}</b><button id="lvNext" aria-label="Later day" ${lb.back<=0?'disabled':''}>›</button></div>`
     :`<div class="tabs">${[['today','Today'],['all','All time']].map(([k,v])=>`<button data-r="${k}" aria-pressed="${k===lb.range}">${v}</button>`).join('')}</div>`;
-  if($('lvPrev')){$('lvPrev').onclick=()=>{lb.level--;renderBoard()};$('lvNext').onclick=()=>{lb.level++;renderBoard()}}
+  if($('lvPrev')){
+    if(lb.kind==='daily'){$('lvPrev').onclick=()=>{lb.back++;renderBoard()};$('lvNext').onclick=()=>{lb.back--;renderBoard()}}
+    else{$('lvPrev').onclick=()=>{lb.level--;renderBoard()};$('lvNext').onclick=()=>{lb.level++;renderBoard()}}}
   const list=$('lbList');
   if(!code){list.innerHTML='<li class="empty" style="display:block;background:none;border:0">Enter your group code on the home screen to see your friends’ scores.</li>';return}
   list.innerHTML='<li class="empty" style="display:block;background:none;border:0">Loading…</li>';
   const req=++lbReq;
-  rpc('get_board',{p_code:code,p_mode:lb.mode,p_kind:lb.kind,p_level:lb.kind==='level'?lb.level:null,p_day:lb.kind==='random'&&lb.range==='today'?today():null})
+  rpc('get_board',{p_code:code,p_mode:lb.mode,p_kind:lb.kind,p_level:lb.kind==='level'?lb.level:null,
+    p_day:lb.kind==='daily'?dayAgo(lb.back):lb.kind==='random'&&lb.range==='today'?today():null})
     .then(rows=>{if(req!==lbReq)return;
       list.innerHTML=rows.length?rows.map((x,i)=>`<li class="${x.is_me?'me':''}"><span class="rk">${i+1}</span><div><b>${esc(x.name)}${x.is_me?' (you)':''}</b><small>${(x.rounds||[]).map(s=>esc(s)+emoji(s)).join(' ')}${lb.kind==='random'?' · '+esc(x.plays)+' play'+(x.plays>1?'s':''):''}</small></div><span class="sc">${fmt(x.total)}</span></li>`).join('')
-        :`<li class="empty" style="display:block;background:none;border:0">${lb.kind==='level'?'Nobody has played this level yet. Be the first!':'No scores yet. Go play!'}</li>`})
+        :`<li class="empty" style="display:block;background:none;border:0">${lb.kind==='level'?'Nobody has played this level yet. Be the first!':lb.kind==='daily'?'Nobody has played this Daily yet.':'No scores yet. Go play!'}</li>`})
     .catch(e=>{if(req!==lbReq)return;list.innerHTML=`<li class="empty" style="display:block;background:none;border:0">${esc(errText(e))}</li>`;if((e.message||'').includes('bad code'))setCode('','')});
 }
 $('lbModes').onclick=e=>{const b=e.target.closest('button');if(b){lb.mode=b.dataset.m;renderBoard()}};
@@ -613,12 +642,15 @@ function renderModes(){
   $('modes').innerHTML=Object.entries(MODES).map(([k,v])=>`<button class="mode" data-m="${k}" aria-pressed="${k===mode}"><span class="sw" style="background:${v.sw}"></span><b>${v.label}</b></button>`).join('');
   const nx=nextLevel(mode),done=levelScore(mode,nx)!=null;
   $('playLevels').textContent=done?'Levels · all '+LEVELS[mode]+' done':'Levels · play level '+nx;
+  const dd=dailyScore(mode,today())!=null;
+  $('playDaily').textContent=dd?'Daily ✓':'Daily';$('playDaily').classList.toggle('today',!dd);
 }
 $('modes').onclick=e=>{const b=e.target.closest('.mode');if(b){mode=b.dataset.m;store.set('mr.mode',mode);renderModes()}};
 $('name').value=store.get('mr.name','');$('name').oninput=()=>store.set('mr.name',$('name').value.trim());
 $('name').onchange=()=>flushPending();
 $('playLevels').onclick=()=>{if(ready)openLevels(mode)};
 $('playRandom').onclick=()=>startGame(mode);
+$('playDaily').onclick=()=>startGame(mode,{daily:true});
 $('menu').onclick=goHome;$('quit').onclick=goHome;
 const HOMEPAD=()=>({top:0,bottom:Math.max(0,innerHeight-($('home').querySelector('.logo').getBoundingClientRect().top||innerHeight*.4))+20,left:0,right:0});
 function goHome(){state='home';cancelHold();clearOverlays();setMask(null);$('hud').classList.remove('on');$('sheet').classList.remove('on');$('hint').classList.remove('on');renderModes();show('home');
@@ -633,12 +665,12 @@ if(code)ensureAuth().then(flushPending).catch(e=>console.warn('Map Rap: leaderbo
 const geo=fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json').then(r=>r.json()).then(buildCountries);
 const loaded=new Promise(res=>map.on('load',res));
 Promise.all([geo,loaded]).then(()=>{
-  const missing=COUNTRIES.flat().concat(LANDMARKS.flat().map(x=>x[1])).filter(n=>!byName(n));
+  const missing=COUNTRIES.flat().concat(LANDMARKS.flat().flatMap(x=>x[1].split('/'))).filter(n=>!byName(n));
   if(missing.length)console.warn('Map Rap: unmatched country names',[...new Set(missing)]);
   ready=true;$('loading').classList.add('off');
   map.jumpTo({center:[-40,20],zoom:innerWidth<600?0.75:1.4,padding:HOMEPAD()});spin();
 }).catch(err=>{$('loading').textContent='Could not load the map. Check your connection and reload.';console.error(err)});
-window.__mr={byName,countryAt,map,sb,get game(){return game}};
+window.__mr={byName,countryAt,map,sb,POOLS,makeRounds,get game(){return game}};
 }
 </script>
 </body>
