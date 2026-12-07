@@ -8,10 +8,11 @@ A free geography game for playing with friends. Find places on a satellite globe
 
 - **Three modes:** Cities, Countries, and Landmarks.
 - **Five rounds per game**, from Easy (×1) to Hardest (×3). A perfect game scores 1,000.
-- **Scoring:** each round is worth up to 100 points: up to 85 for accuracy and up to 15 for speed.
+- **Scoring:** each round is worth up to 100 points: up to 85 for accuracy and up to 15 for speed. The clock pauses while you hold to drop your pin.
 - **Levels:** everyone in a group plays the same places, and only your first try counts on the leaderboard. **Random** games are a new mix each time.
 - **Daily:** the same five places for everyone, new each day.
 - **Groups:** anyone can start a group and share its code. You can be in several at once: play once and your score shows in all of them.
+- **Everyone board:** scores from all players, with names hidden. Share your name to see the names of others who share theirs.
 
 ## About this project
 
@@ -40,8 +41,9 @@ Landmark and city locations are general public facts.
 
 ## Privacy
 
-- **No account needed.** Each device gets an anonymous ID the first time it joins or starts a group.
+- **No account needed.** Each device gets an anonymous ID the first time it posts a score, opens a leaderboard, or joins a group.
 - **The leaderboard stores** the name you choose, your scores, the date, and where you tapped on each round. Anyone with the code to a group you're in can see your scores, including games you played before joining. Leaving a group removes your scores from its leaderboard.
+- **The Everyone board** shows every player's scores without names. Your name appears there only if you choose to share it, only to others who share theirs, and you can hide it again any time.
 - **No emails or real names** are collected, and nothing is sold or used for ads.
 - **Your phone keeps** your name, groups, and game progress in its own browser storage.
 - **To have your scores removed,** [open an issue](../../issues) or ask whoever shared the game with you.

@@ -108,6 +108,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .field .ok{color:#c5e3a3;font-weight:700;flex:1}
 .field .ok{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .link{color:var(--sand);text-decoration:underline;text-underline-offset:3px;font-size:14px;min-height:36px;width:100%}
+.share-box{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.4}
+.share-box[hidden]{display:none}
+.share-box span{flex:1;min-width:0;overflow-wrap:anywhere}
+.share-box button{flex:none;min-height:44px;padding:6px 14px;border-radius:10px;background:var(--sand);color:#14200f;font-weight:700;font-size:14px}
+.share-box button.ghost{background:none;color:var(--sand2);border:1px solid var(--line)}
+ol.lb b.anon{color:var(--sand2);font-weight:500}
 .glist{display:grid;gap:8px;margin:14px 0 20px}
 .gcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .gcard b{display:block;font-size:18px;overflow-wrap:anywhere}
@@ -183,7 +189,7 @@ ol.lb small{color:var(--sand2);font-size:13px;display:block;white-space:nowrap;o
   </div>
   <div id="prompt"><small><span id="gameTag"></span> · <span class="tier" id="tier">Easy ×1</span></small><b id="target">—</b><span id="sub"></span></div>
 </header>
-<div id="hint">Press and hold 3 sec to drop your pin</div>
+<div id="hint">Press and hold 2 sec to drop your pin</div>
 <div id="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="fg" id="arc" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264"/><circle class="dot" cx="50" cy="50" r="4"/></svg></div>
 
 <section id="sheet"><div class="card" id="sheetCard"></div></section>
@@ -235,6 +241,7 @@ ol.lb small{color:var(--sand2);font-size:13px;display:block;white-space:nowrap;o
   <div class="tabs" id="lbModes"></div>
   <div class="tabs" id="lbKind"></div>
   <div id="lbSub"></div>
+  <div class="share-box" id="shareBox" hidden><span id="shareText" role="status"></span><button id="shareBtn"></button></div>
   <ol class="lb" id="lbList"></ol>
 </div></section>
 <div id="toast"></div>
@@ -251,7 +258,7 @@ const SUPABASE_KEY='sb_publishable_uZq2aCcUdSwJaurrwn31Yw_GQuHVfQE'; // publisha
 // Captcha runs once per phone, the first time it signs in to the leaderboard.
 // provider: 'turnstile' (Cloudflare) or 'hcaptcha'. The site key is public.
 const CAPTCHA={provider:'hcaptcha',siteKey:'51824726-bc6a-45ba-9918-5b4afdbaf20c'};
-const HOLD_MS=3000;
+const HOLD_MS=2000;
 const TIERS=[{n:'Easy',m:1},{n:'Medium',m:1.5},{n:'Hard',m:2},{n:'Harder',m:2.5},{n:'Hardest',m:3}];
 const MODES={
   cities:{label:'Cities',desc:'Find the city. Bonus for the right country.',sw:'linear-gradient(135deg,#d4703a,#eadfc4)'},
@@ -402,7 +409,9 @@ const setData=(id,features)=>{const s=map.getSource(id);if(s)s.setData({type:'Fe
 let mode=store.get('mr.mode','cities'),state='home',game=null,markers=[],night=false,ready=false;
 // groups: every group this player is in. code/boardName: the one the leaderboard is showing.
 let code=store.get('mr.code',''),boardName=store.get('mr.boardName','');
-let groups=store.get('mr.groups',null)||(code?[{code,name:boardName||code}]:[]);
+const ALL='*'; // the Everyone board, open to every player
+let groups=store.get('mr.groups',null)||(code&&code!==ALL?[{code,name:boardName||code}]:[]);
+if(!code){code=ALL;boardName='Everyone'}
 const recent=new Set();
 const progress=()=>store.get('mr.levels',{});
 function levelScore(m,l){return(progress()[m]||{})[l]}
@@ -460,11 +469,12 @@ function startRound(){
   {setMask(null);map.flyTo({center:[10+Math.random()*30-15,18],zoom:innerWidth<600?0.9:1.6,bearing:0,duration:1400,padding:{top:topPad()-60,bottom:0,left:0,right:0}})}
   setTimeout(()=>map.once('moveend',go),50);setTimeout(go,2600);
 }
-function tick(){if(state!=='aim'&&state!=='holding')return;$('timer').textContent=((performance.now()-game.t0)/1000).toFixed(1)+'s';requestAnimationFrame(tick)}
+function tick(){if(state!=='aim'&&state!=='holding')return;$('timer').textContent=(hold?hold.secs:(performance.now()-game.t0)/1000).toFixed(1)+'s';requestAnimationFrame(tick)}
 
 // ---------- hold to drop ----------
 const cc=map.getCanvasContainer(),ring=$('ring'),arc=$('arc');let hold=null;const ptrs=new Set();
-function cancelHold(){if(!hold)return;clearTimeout(hold.timer);hold=null;ring.style.display='none';if(state==='holding')state='aim'}
+// Time spent holding never counts toward speed, even if the hold is let go early.
+function cancelHold(){if(!hold)return;clearTimeout(hold.timer);if(game)game.t0+=performance.now()-hold.t;hold=null;ring.style.display='none';if(state==='holding')state='aim'}
 cc.addEventListener('pointerdown',e=>{ptrs.add(e.pointerId);if(state!=='aim'&&state!=='holding')return;
   if(ptrs.size>1){cancelHold();return}
   const r=cc.getBoundingClientRect(),pt=[e.clientX-r.left,e.clientY-r.top],ll=map.unproject(pt),back=map.project(ll);
@@ -564,10 +574,10 @@ async function finish(){
   const entry={p_mode:g.mode,p_kind:g.level?'level':g.daily?'daily':'random',p_level:g.level,
     p_rounds:g.results.map(x=>x.res.pts),p_guesses:g.results.map(x=>[+x.res.g[0].toFixed(4),+x.res.g[1].toFixed(4)]),p_day:g.day};
   const name=($('name').value||'').trim();
-  if(!groups.length||!name){
+  if(!name){
     if(!(g.level||g.daily)||firstTry)addPending(entry);
     post.className='posted no';
-    post.textContent=(!groups.length&&!name?'Add your name and join or start a group':!groups.length?'Join or start a group':'Add your name')+' on the home screen and this score will post automatically.';
+    post.textContent='Add your name on the home screen and this score will post automatically.';
     return}
   post.textContent='Posting to '+groupsText()+'…';
   try{
@@ -582,8 +592,8 @@ async function finish(){
 }
 // Scores finished before joining a group (or while offline) wait here and post later.
 function addPending(e){const p=store.get('mr.pending',[]);p.push(e);store.set('mr.pending',p.slice(-50))}
-const groupsText=()=>groups.length>1?'your '+groups.length+' groups':groups.length?groups[0].name:'your group';
-// The score is stored once; the server shows it in every group the player belongs to.
+const groupsText=()=>(groups.length>1?'your '+groups.length+' groups and ':groups.length?groups[0].name+' and ':'')+'the Everyone board';
+// The score is stored once; the server shows it in every group the player belongs to, and on Everyone.
 async function submit(name,entry){
   const go=()=>rpc('submit_score',{p_code:null,p_name:name,...entry});
   await synced();
@@ -591,7 +601,7 @@ async function submit(name,entry){
 let flushing=false;
 async function flushPending(){
   const name=($('name').value||'').trim();
-  if(flushing||!groups.length||!name)return;let p=store.get('mr.pending',[]);if(!p.length)return;
+  if(flushing||!name)return;let p=store.get('mr.pending',[]);if(!p.length)return;
   flushing=true;let posted=0;
   try{while(p.length){const e=p[0];
     try{const x=await submit(name,e.p_kind==='level'?{...e,p_day:today()}:e);if(x.counted)posted++}
@@ -624,8 +634,7 @@ function openBoard(from){boardBack=from;lb.back=0;
   renderBoard();show('board')}
 function renderBoard(){
   $('bTitle').textContent=boardName||'Leaderboard';
-  $('lbGroups').hidden=groups.length<2;
-  $('lbGroups').innerHTML=groups.map(g=>`<button data-c="${esc(g.code)}" aria-pressed="${g.code===code}">${esc(g.name)}</button>`).join('');
+  $('lbGroups').innerHTML=[...groups,{code:ALL,name:'Everyone'}].map(g=>`<button data-c="${esc(g.code)}" aria-pressed="${g.code===code}">${esc(g.name)}</button>`).join('');
   $('lbModes').innerHTML=Object.entries(MODES).map(([k,v])=>`<button data-m="${k}" aria-pressed="${k===lb.mode}">${v.label}</button>`).join('');
   $('lbKind').innerHTML=[['level','Levels'],['daily','Daily'],['random','Random']].map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===lb.kind}">${v}</button>`).join('');
   lb.level=clamp(lb.level,1,LEVELS[lb.mode]);
@@ -639,16 +648,32 @@ function renderBoard(){
     if(lb.kind==='daily'){$('lvPrev').onclick=()=>{lb.back++;renderBoard()};$('lvNext').onclick=()=>{lb.back--;renderBoard()}}
     else{$('lvPrev').onclick=()=>{lb.level--;renderBoard()};$('lvNext').onclick=()=>{lb.level++;renderBoard()}}}
   const list=$('lbList');
-  if(!code){list.innerHTML='<li class="empty" style="display:block;background:none;border:0">Join or start a group on the home screen to see your friends’ scores.</li>';return}
-  list.innerHTML='<li class="empty" style="display:block;background:none;border:0">Loading…</li>';
-  const req=++lbReq;
-  rpc('get_board',{p_code:code,p_mode:lb.mode,p_kind:lb.kind,p_level:lb.kind==='level'?lb.level:null,
-    p_day:lb.kind==='daily'?dayAgo(lb.back):lb.kind==='random'&&lb.range==='today'?today():null})
-    .then(rows=>{if(req!==lbReq)return;
-      list.innerHTML=rows.length?rows.map((x,i)=>`<li class="${x.is_me?'me':''}"><span class="rk">${i+1}</span><div><b>${esc(x.name)}${x.is_me?' (you)':''}</b><small>${(x.rounds||[]).map(s=>esc(s)+emoji(s)).join(' ')}${lb.kind==='random'?' · '+esc(x.plays)+' play'+(x.plays>1?'s':''):''}</small></div><span class="sc">${fmt(x.total)}</span></li>`).join('')
-        :`<li class="empty" style="display:block;background:none;border:0">${lb.kind==='level'?'Nobody has played this level yet. Be the first!':lb.kind==='daily'?'Nobody has played this Daily yet.':'No scores yet. Go play!'}</li>`})
-    .catch(e=>{if(req!==lbReq)return;list.innerHTML=`<li class="empty" style="display:block;background:none;border:0">${esc(errText(e))}</li>`;if((e.message||'').includes('bad code'))syncGroups().then(()=>{if(req===lbReq&&code)renderBoard()}).catch(()=>{})});
+  const say=t=>list.innerHTML=`<li class="empty" style="display:block;background:none;border:0">${esc(t)}</li>`;
+  const all=code===ALL,req=++lbReq;
+  if(!all)$('shareBox').hidden=true;
+  say('Loading…');
+  const q={p_mode:lb.mode,p_kind:lb.kind,p_level:lb.kind==='level'?lb.level:null,
+    p_day:lb.kind==='daily'?dayAgo(lb.back):lb.kind==='random'&&lb.range==='today'?today():null};
+  const plays=x=>lb.kind==='random'?' · '+esc(x.plays)+' play'+(x.plays>1?'s':''):'';
+  const label=x=>!all?`<b>${esc(x.name)}${x.is_me?' (you)':''}</b>`:x.is_me?`<b>${x.name?esc(x.name)+' (you)':'You'}</b>`:x.name?`<b>${esc(x.name)}</b>`:'<b class="anon">Name hidden</b>';
+  (all?rpc('get_everyone',q):rpc('get_board',{p_code:code,...q}))
+    .then(res=>{if(req!==lbReq)return;
+      if(all)renderShare(res.sharing);
+      const rows=all?res.rows:res;
+      if(!rows.length)return say(lb.kind==='level'?'Nobody has played this level yet. Be the first!':lb.kind==='daily'?'Nobody has played this Daily yet.':'No scores yet. Go play!');
+      list.innerHTML=rows.map((x,i)=>`<li class="${x.is_me?'me':''}"><span class="rk">${all?+x.rank:i+1}</span><div>${label(x)}<small>${(x.rounds||[]).map(s=>esc(s)+emoji(s)).join(' ')}${plays(x)}</small></div><span class="sc">${fmt(x.total)}</span></li>`).join('')})
+    .catch(e=>{if(req!==lbReq)return;say(errText(e));if((e.message||'').includes('bad code'))syncGroups().then(()=>{if(req===lbReq)renderBoard()}).catch(()=>{})});
 }
+// On Everyone, the server only sends names to players who share theirs.
+function renderShare(sharing){
+  $('shareBox').hidden=false;store.set('mr.sharing',!!sharing);
+  $('shareText').textContent=sharing?'Sharing your name as '+sharing+'. You can see others who share theirs.':'Names are hidden. Share yours to see the names of others who share theirs.';
+  const b=$('shareBtn');b.textContent=sharing?'Hide mine':'Share mine';b.className=sharing?'ghost':'';b.disabled=false;
+  b.onclick=async()=>{const name=($('name').value||'').trim();
+    if(!sharing&&!name){$('shareText').textContent='Add your name on the home screen first, then come back to share it.';return}
+    b.disabled=true;
+    try{await rpc('share_name',{p_name:sharing?null:name});store.set('mr.sharing',!sharing);if(code===ALL)renderBoard()}
+    catch(e){$('shareText').textContent=errText(e);b.disabled=false}}}
 $('lbGroups').onclick=e=>{const b=e.target.closest('button');if(b){pickGroup(b.dataset.c);renderBoard()}};
 $('lbModes').onclick=e=>{const b=e.target.closest('button');if(b){lb.mode=b.dataset.m;renderBoard()}};
 $('lbKind').onclick=e=>{const b=e.target.closest('button');if(b){lb.kind=b.dataset.k;renderBoard()}};
@@ -656,7 +681,7 @@ $('lbSub').onclick=e=>{const b=e.target.closest('[data-r]');if(b){lb.range=b.dat
 $('openBoard').onclick=()=>openBoard('home');$('endBoard').onclick=()=>openBoard('end');$('closeBoard').onclick=()=>boardBack==='home'?goHome():show(boardBack);
 
 // ---------- home ----------
-function pickGroup(c){const g=groups.find(x=>x.code===c)||groups[0];code=g?g.code:'';boardName=g?g.name:'';store.set('mr.code',code);store.set('mr.boardName',boardName)}
+function pickGroup(c){const g=c===ALL?null:groups.find(x=>x.code===c)||groups[0];code=g?g.code:ALL;boardName=g?g.name:'Everyone';store.set('mr.code',code);store.set('mr.boardName',boardName)}
 function setGroups(list,c){groups=list;store.set('mr.groups',list);pickGroup(c||code);renderCode();if($('groups').classList.contains('on'))renderGroups()}
 // Match this phone's list with the server. Rejoins any group the server doesn't know about
 // (older versions only kept the code on the phone) and drops codes that were switched off.
@@ -716,7 +741,8 @@ function renderModes(){
 }
 $('modes').onclick=e=>{const b=e.target.closest('.mode');if(b){mode=b.dataset.m;store.set('mr.mode',mode);renderModes()}};
 $('name').value=store.get('mr.name','');$('name').oninput=()=>store.set('mr.name',$('name').value.trim());
-$('name').onchange=()=>flushPending();
+$('name').onchange=()=>{flushPending();const n=$('name').value.trim();
+  if(n&&store.get('mr.sharing',false))rpc('share_name',{p_name:n}).catch(e=>note(errText(e),true))};
 $('playLevels').onclick=()=>{if(ready)openLevels(mode)};
 $('playRandom').onclick=()=>startGame(mode);
 $('playDaily').onclick=()=>startGame(mode,{daily:true});
@@ -730,7 +756,7 @@ function spin(){if(state!=='home')return;if(!map.isMoving()){const c=map.getCent
 renderModes();renderCode();
 
 // ---------- boot ----------
-if(groups.length)syncGroups().then(flushPending).catch(e=>console.warn('Map Rap: leaderboard sign-in failed',e));
+if(groups.length||($('name').value&&store.get('mr.pending',[]).length))syncGroups().then(flushPending).catch(e=>console.warn('Map Rap: leaderboard sign-in failed',e));
 const geo=fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json').then(r=>r.json()).then(buildCountries);
 const loaded=new Promise(res=>map.on('load',res));
 Promise.all([geo,loaded]).then(()=>{
