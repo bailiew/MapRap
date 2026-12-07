@@ -8,7 +8,7 @@ A free geography game for playing with friends. Find places on a satellite globe
 
 - **Three modes:** Cities, Countries, and Landmarks.
 - **Five rounds per game**, from Easy (×1) to Hardest (×3). A perfect game scores 1,000.
-- **Scoring:** each round is worth up to 100 points: up to 85 for accuracy and up to 15 for speed. The clock pauses while you hold to drop your pin.
+- **Scoring:** each round is worth up to 100 points: up to 85 for accuracy and up to 15 for speed. The hold that drops your pin doesn't count against your time, but holds you let go of early do.
 - **Levels:** everyone in a group plays the same places, and only your first try counts on the leaderboard. **Random** games are a new mix each time.
 - **Daily:** the same five places for everyone, new each day.
 - **Groups:** anyone can start a group and share its code. You can be in several at once: play once and your score shows in all of them.

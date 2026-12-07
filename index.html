@@ -473,8 +473,9 @@ function tick(){if(state!=='aim'&&state!=='holding')return;$('timer').textConten
 
 // ---------- hold to drop ----------
 const cc=map.getCanvasContainer(),ring=$('ring'),arc=$('arc');let hold=null;const ptrs=new Set();
-// Time spent holding never counts toward speed, even if the hold is let go early.
-function cancelHold(){if(!hold)return;clearTimeout(hold.timer);if(game)game.t0+=performance.now()-hold.t;hold=null;ring.style.display='none';if(state==='holding')state='aim'}
+// Only the hold that drops the pin is free (it scores hold.secs, taken when it began).
+// Let go early and that time counts, so holding can't be used to stop the clock.
+function cancelHold(){if(!hold)return;clearTimeout(hold.timer);hold=null;ring.style.display='none';if(state==='holding')state='aim'}
 cc.addEventListener('pointerdown',e=>{ptrs.add(e.pointerId);if(state!=='aim'&&state!=='holding')return;
   if(ptrs.size>1){cancelHold();return}
   const r=cc.getBoundingClientRect(),pt=[e.clientX-r.left,e.clientY-r.top],ll=map.unproject(pt),back=map.project(ll);
